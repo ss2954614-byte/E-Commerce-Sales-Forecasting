@@ -1,621 +1,336 @@
-# E-Commerce Sales Forecasting Using Machine Learning
+# E-Commerce Sales Forecasting
 
-An end-to-end, four-person data science project that analyzes e-commerce
-transaction data, studies historical sales patterns, builds
-machine-learning models to forecast daily revenue, and serves the forecast
-through a web application.
+An end-to-end Machine Learning application that forecasts future e-commerce revenue using historical sales data. The platform provides an existing demo dashboard as well as the ability to upload custom CSV datasets, automatically preprocess sales data, train forecasting models, compare performance, and generate future revenue predictions.
 
-> **Project status:** Data preparation, EDA/time-series analysis, feature
-> engineering, model training, hyperparameter tuning, model evaluation,
-> multi-day forecasting and the Flask web application are completed.
-> **Live app:** <(https://sales-forecaster-o5i2.onrender.com)> (free hosting: the first visit after a quiet
-> period can take about a minute to load).
+**Live Application:** [E-Commerce Sales Forecasting](https://e-commerce-sales-forecasting-wt3p.onrender.com)
 
-## Table of Contents
+**GitHub Repository:** [E-Commerce Sales Forecasting](https://github.com/sumaiyasgit/E-Commerce-Sales-Forecasting)
 
-- [Project Overview](#project-overview)
-- [Problem Statement and Objectives](#problem-statement-and-objectives)
-- [Dataset](#dataset)
-- [Project Workflow](#project-workflow)
-- [Team Contributions](#team-contributions)
-- [Technologies](#technologies)
-- [Repository Structure](#repository-structure)
-- [Machine-Learning Methodology](#machine-learning-methodology)
-- [Model Results](#model-results)
-- [Residual Analysis](#residual-analysis)
-- [Feature Importance](#feature-importance)
-- [Forecasting, Evaluation and Deployment (Person 4)](#forecasting-evaluation-and-deployment-person-4)
-- [Installation and Usage](#installation-and-usage)
-- [Forecasting Considerations](#forecasting-considerations)
-- [Limitations and Future Improvements](#limitations-and-future-improvements)
+---
 
 ## Project Overview
 
-E-commerce businesses generate large amounts of transaction data.
-Understanding historical sales and estimating future demand can support
-inventory planning, marketing decisions, staffing, and business operations.
+The objective of this project is to develop a dynamic revenue forecasting platform that helps users understand historical sales patterns and predict future revenue.
 
-This project prepares transaction-level data, aggregates revenue by date,
-analyzes temporal patterns, engineers forecasting features, and trains
-machine-learning regressors to predict daily revenue.
+The application supports two modes:
 
-## Problem Statement and Objectives
+1. **Demo Forecasting:** Explore the existing e-commerce sales forecasting dashboard with preconfigured data and forecasts.
+2. **Custom Dataset Forecasting:** Upload your own CSV dataset, select date and revenue columns, preprocess the data, train machine learning models, evaluate performance, and generate forecasts.
 
-Businesses need estimates of future sales to make informed operational
-decisions. Raw transaction records must be cleaned, aggregated, and
-transformed into forecasting-ready data.
+## Key Features
 
-**Main objective:** Analyze historical e-commerce sales and develop a
-machine-learning model that predicts daily revenue.
+- **Interactive Dashboard:** Visualize historical sales and predicted revenue.
+- **Dynamic CSV Upload:** Upload custom e-commerce transaction datasets.
+- **Automatic Data Preprocessing:** Handle date conversion, invalid values, missing calendar dates, and daily revenue aggregation.
+- **Feature Engineering:** Generate calendar-based, lag-based, and rolling-average features.
+- **Machine Learning Models:** Train and compare Random Forest and Gradient Boosting.
+- **Model Evaluation:** Evaluate models using MAE, RMSE, MAPE, WAPE, and R².
+- **Baseline Comparison:** Compare ML models against simple forecasting approaches.
+- **Multiple Forecast Horizons:** Generate 7-day, 30-day, and 90-day forecasts.
+- **Interactive Visualizations:** Explore historical and forecasted revenue.
+- **CSV Export:** Download generated forecast results.
+- **Web Deployment:** Access the application through a live Render deployment.
 
-Project objectives:
+## Technology Stack
 
-- Inspect and prepare transaction-level sales data.
-- Explore sales patterns by date and available business dimensions.
-- Aggregate transaction revenue into a daily time series.
-- Engineer lag, rolling-average, and calendar features.
-- Train and compare a naive baseline and machine-learning models.
-- Tune model hyperparameters with time-series cross-validation.
-- Evaluate predictions using MAE, RMSE, and MAPE.
-- Save the final model and feature configuration for application integration.
-- Forecast future revenue and serve it through a web application.
+| Category             | Technologies                     |
+| -------------------- | -------------------------------- |
+| Programming Language | Python                           |
+| Data Processing      | Pandas, NumPy                    |
+| Data Visualization   | Matplotlib, Seaborn, Plotly      |
+| Machine Learning     | Scikit-learn                     |
+| Models               | Random Forest, Gradient Boosting |
+| Web Framework        | Flask                            |
+| Frontend             | HTML, CSS, JavaScript            |
+| Deployment           | Render                           |
+| Version Control      | Git, GitHub                      |
+| Production Server    | Gunicorn                         |
 
-## Dataset
+## Machine Learning Workflow
 
-**File:** `amazon_sales_dataset.csv`
+The custom forecasting pipeline follows these steps:
 
-**Source:** <ADD DATASET SOURCE (for example the Kaggle page and author) AND LICENSE>
+1. **Dataset Upload:** The user uploads a CSV file.
+2. **Column Selection:** The user selects the date and revenue columns.
+3. **Data Validation:** Validate the uploaded dataset and selected columns.
+4. **Data Preprocessing:** Convert dates, clean invalid records, and aggregate transaction revenue into daily revenue.
+5. **Feature Engineering:** Generate features from historical revenue.
+6. **Train-Test Split:** Split the data chronologically to preserve time order.
+7. **Model Training:** Train Random Forest and Gradient Boosting models.
+8. **Model Evaluation:** Compare model performance using multiple regression metrics.
+9. **Final Model Training:** Retrain the selected model using all available feature data.
+10. **Revenue Forecasting:** Generate future predictions recursively.
+11. **Visualization and Export:** Display forecast results and allow CSV downloads.
 
-The initial dataset inspection reported:
+## Feature Engineering
 
-- 50,000 transaction records
-- 13 columns
-- Date range: January 1, 2022 to December 31, 2023
-- 730 unique dates
-- No missing values or duplicate rows detected in the initial inspection
+The forecasting model uses 12 features:
 
-The main fields used for forecasting are:
+| Feature         | Description                     |
+| --------------- | ------------------------------- |
+| day_of_week     | Day of the week                 |
+| day_of_month    | Day of the month                |
+| month           | Month number                    |
+| quarter         | Calendar quarter                |
+| year            | Calendar year                   |
+| is_weekend      | Weekend indicator               |
+| lag_1           | Previous day's revenue          |
+| lag_7           | Revenue from 7 days earlier     |
+| lag_14          | Revenue from 14 days earlier    |
+| lag_30          | Revenue from 30 days earlier    |
+| rolling_mean_7  | Previous 7-day average revenue  |
+| rolling_mean_30 | Previous 30-day average revenue |
 
-| Field | Description |
-|---|---|
-| `order_date` | Date of the transaction |
-| `total_revenue` | Revenue generated by a transaction |
-| `daily_revenue` | Sum of transaction revenue for one date; forecasting target |
+A minimum history of 30 days is required for feature generation.
 
-The transaction data is aggregated by date:
+## Model Performance
 
-```python
-daily_sales = (
-    df.groupby("order_date", as_index=False)
-      .agg(daily_revenue=("total_revenue", "sum"))
-      .sort_values("order_date")
-)
-```
+The following results were obtained using the project's Amazon sales dataset.
 
-This creates one row per date. The original CSV is kept in `data/raw/`.
-The dataset does not state its currency or unit, so revenue figures are shown
-as plain numbers in this project.
+### Machine Learning Model Comparison
 
-## Project Workflow
+| Evaluation Metric | Random Forest | Gradient Boosting |
+| ----------------- | ------------: | ----------------: |
+| MAE               |      5,788.38 |          5,799.69 |
+| RMSE              |      7,292.56 |          7,255.80 |
+| MAPE              |        13.45% |            13.42% |
+| WAPE              |        12.98% |            13.01% |
+| R²                |       -0.0081 |            0.0020 |
 
-```text
-Raw Transaction Data
-        |
-        v
-Data Cleaning and Preprocessing
-        |
-        v
-Exploratory Data Analysis
-        |
-        v
-Daily Revenue Aggregation
-        |
-        v
-Time-Series Analysis
-        |
-        v
-Feature Engineering
-        |
-        v
-Chronological Train/Test Split
-        |
-        v
-Baseline and ML Model Training
-        |
-        v
-Hyperparameter Tuning
-        |
-        v
-Evaluation and Residual Analysis
-        |
-        v
-Final Model and Feature Configuration
-        |
-        v
-Recursive Multi-Day Forecast, Evaluation and Web Application (Person 4)
-```
+**Selected Model: Random Forest**
 
+Random Forest was selected based on its slightly lower Mean Absolute Error (MAE). Gradient Boosting performed slightly better in RMSE, MAPE, and R².
 
-## Technologies
+### Baseline Comparison
 
-- Python
-- Pandas
-- NumPy
-- Matplotlib
-- Scikit-learn
-- Joblib
-- Jupyter Notebook
-- Flask, HTML and CSS (web application)
-- Plotly (interactive charts in the application)
-- Git and GitHub
-- Render (deployment)
+The models were also evaluated against simple forecasting baselines:
 
-## Repository Structure
+- Previous Day Revenue
+- Same Weekday Last Week
+- Previous 30-Day Average
+- Training Period Average
+
+This comparison helps evaluate whether machine learning provides an improvement over straightforward historical forecasting methods.
+
+**Note:** The model results are dataset-specific. The slightly negative Random Forest R² indicates that its performance on this test set was not better than predicting the test-set mean under the R² criterion. Results should therefore be interpreted alongside baseline metrics and other evaluation measures.
+
+## Forecasting Horizons
+
+The application supports three forecasting periods:
+
+| Forecast Horizon | Purpose                      |
+| ---------------- | ---------------------------- |
+| 7 Days           | Short-term revenue planning  |
+| 30 Days          | Monthly revenue planning     |
+| 90 Days          | Long-term revenue estimation |
+
+The forecasting process uses recursive prediction, where each predicted day's revenue becomes part of the historical input for subsequent predictions.
+
+## Project Structure
 
 ```text
 E-Commerce-Sales-Forecasting/
-|
-|-- data/
-|   |-- raw/
-|   |   `-- amazon_sales_dataset.csv
-|   `-- processed/
-|       |-- daily_sales.csv
-|       |-- sales_features.csv
-|       |-- train_data.csv
-|       `-- test_data.csv
-|
-|-- notebooks/
-|   |-- 01_data_cleaning_eda.ipynb
-|   |-- 02_time_series_analysis.ipynb
-|   `-- 03_ml_engineering.ipynb      # features, training, tuning, final analysis
-|
-|-- models/
-|   |-- final_model.joblib           # trained on all days; used for the future forecast
-|   |-- random_forest_tuned.joblib   # trained on training days only; used for fair testing
-|   `-- feature_columns.joblib
-|
-|-- reports/
-|   |-- model_comparison.csv
-|   |-- tuned_model_comparison.csv
-|   |-- test_predictions.csv
-|   |-- final_test_residuals.csv
-|   |-- feature_importance.csv
-|   `-- figures/                     # charts and metric tables from Person 4
-|
-|-- forecasting/                     # Person 4 scripts and guide
-|   |-- forecast_utils.py
-|   |-- P4_step0_check_handoff.py
-|   |-- P4_step1_evaluate.py
-|   |-- P4_step2_forecast.py
-|   |-- P3_rebuild_models.py
-|   `-- STEP_BY_STEP_GUIDE.md
-|
-|-- app/                             # deployed Flask application
-|   |-- app.py
-|   |-- requirements.txt
-|   |-- templates/
-|   |-- static/
-|   |-- data/
-|   `-- models/
-|
-|-- requirements.txt
-|-- .gitignore
-`-- README.md
+│
+├── app/
+│   ├── app.py
+│   ├── custom_forecasting.py
+│   ├── forecast_utils.py
+│   │
+│   ├── data/
+│   │   ├── history.csv
+│   │   ├── forecast.csv
+│   │   ├── metrics.json
+│   │   └── bands.json
+│   │
+│   ├── models/
+│   │
+│   ├── uploads/
+│   │   └── .gitkeep
+│   │
+│   ├── static/
+│   │   └── style.css
+│   │
+│   └── templates/
+│       ├── index.html
+│       ├── custom_upload.html
+│       └── custom_results.html
+│
+├── test_custom_forecasting.py
+├── requirements.txt
+├── .gitignore
+└── README.md
 ```
 
-## Machine-Learning Methodology
+## Installation and Setup
 
-### 1. Daily aggregation
-
-Transaction revenue is summed by `order_date` to create the `daily_revenue`
-target.
-
-### 2. Feature engineering
-
-The model uses 12 input features.
-
-**Calendar features**
-
-| Feature | Meaning |
-|---|---|
-| `day_of_week` | Day of week, Monday = 0 through Sunday = 6 |
-| `day_of_month` | Day number within the month |
-| `month` | Month number |
-| `quarter` | Calendar quarter |
-| `year` | Calendar year |
-| `is_weekend` | 1 for Saturday/Sunday, otherwise 0 |
-
-**Lag features**
-
-| Feature | Meaning |
-|---|---|
-| `lag_1` | Revenue one day earlier |
-| `lag_7` | Revenue seven days earlier |
-| `lag_14` | Revenue fourteen days earlier |
-| `lag_30` | Revenue thirty days earlier |
-
-**Rolling features**
-
-| Feature | Meaning |
-|---|---|
-| `rolling_mean_7` | Mean revenue over the previous seven days |
-| `rolling_mean_30` | Mean revenue over the previous thirty days |
-
-Rolling features use a one-day shift before calculating the rolling window,
-so the current day's target is not included in its own inputs.
-
-The first 30 rows are dropped because 30 days of history are required. From
-730 daily observations, 700 feature-ready rows remain.
-
-### 3. Chronological train/test split
-
-The 700 feature-ready rows are split in date order:
-
-- Training: first 80%, or 560 rows (31 Jan 2022 to 13 Aug 2023).
-- Testing: final 20%, or 140 rows (14 Aug 2023 to 31 Dec 2023).
-
-The observations are not randomly shuffled. This preserves the forecasting
-direction: train on earlier observations and evaluate on later observations.
-
-### 4. Models
-
-The following models were evaluated:
-
-- Naive baseline: predicts the next day's revenue as the previous day's
-  actual revenue.
-- Linear Regression
-- Random Forest Regressor
-- Gradient Boosting Regressor
-
-### 5. Hyperparameter tuning
-
-Random Forest and Gradient Boosting were tuned using `GridSearchCV` and
-`TimeSeriesSplit` with negative MAE as the scoring metric.
-
-Best Random Forest parameters:
-
-```python
-{
-    "n_estimators": 200,
-    "max_depth": 10,
-    "min_samples_leaf": 3
-}
-```
-
-Best Gradient Boosting parameters:
-
-```python
-{
-    "n_estimators": 100,
-    "learning_rate": 0.03,
-    "max_depth": 2
-}
-```
-
-The held-out test set was not used for hyperparameter selection.
-
-## Model Results
-
-### Initial comparison
-
-| Model | MAE | RMSE | MAPE |
-|---|---:|---:|---:|
-| Random Forest | 5,809.00 | 7,315.12 | 13.48% |
-| Gradient Boosting | 5,866.27 | 7,279.55 | 13.52% |
-| Linear Regression | 5,897.14 | 7,298.77 | 13.83% |
-| Naive Baseline | 8,530.48 | 10,458.91 | 19.52% |
-
-### Tuned comparison
-
-| Model | MAE | RMSE | MAPE |
-|---|---:|---:|---:|
-| Random Forest | **5,786.01** | 7,290.58 | 13.44% |
-| Gradient Boosting | 5,799.69 | **7,255.80** | **13.42%** |
-
-### Selected model
-
-Random Forest was selected as the final model because it achieved the lowest
-test MAE, the primary selection metric used in this project. The difference
-from Gradient Boosting is small: Gradient Boosting achieved slightly lower
-RMSE and MAPE. The selection therefore reflects the chosen primary metric,
-not universal superiority.
-
-**Final Random Forest test results:**
-
-| Metric | Result |
-|---|---:|
-| MAE | 5,786.01 |
-| RMSE | 7,290.58 |
-| MAPE | 13.44% |
-
-Metric definitions:
-
-- **MAE:** Average absolute difference between actual and predicted revenue.
-  Lower is better.
-- **RMSE:** Square root of mean squared prediction error; larger errors
-  receive more weight. Lower is better.
-- **MAPE:** Average absolute percentage error for nonzero actual values.
-  Lower is better.
-
-These are revenue-unit errors. The dataset does not state a currency.
-
-## Residual Analysis
-
-Residuals are calculated as:
-
-```text
-Residual = Actual Revenue - Predicted Revenue
-```
-
-A positive residual means underprediction; a negative residual means
-overprediction.
-
-| Statistic | Value |
-|---|---:|
-| Count | 140 |
-| Mean | -295.24 |
-| Standard deviation | 7,310.76 |
-| Minimum | -15,596.71 |
-| Median | -761.61 |
-| Maximum | 20,802.83 |
-
-Several of the largest errors occurred on dates when actual revenue was above
-approximately 58,000 while the model predicted around 42,000-45,000. This
-suggests difficulty capturing some high-sales days. These observations should
-be investigated rather than removed automatically.
-
-## Feature Importance
-
-Random Forest feature importance:
-
-| Feature | Importance |
-|---|---:|
-| `lag_30` | 0.144622 |
-| `lag_7` | 0.143235 |
-| `lag_14` | 0.134578 |
-| `lag_1` | 0.133523 |
-| `rolling_mean_7` | 0.118410 |
-| `rolling_mean_30` | 0.109487 |
-| `day_of_month` | 0.078151 |
-| `month` | 0.056965 |
-| `day_of_week` | 0.050051 |
-| `year` | 0.016860 |
-| `quarter` | 0.010115 |
-| `is_weekend` | 0.004002 |
-
-The six historical-sales features account for approximately 67.1% of total
-importance. This indicates that the fitted model relies strongly on previous
-sales levels and rolling averages.
-
-Feature importance describes how the fitted Random Forest uses its inputs; it
-does not establish causation. Correlated lag features can share importance.
-Because daily revenue in this dataset shows almost no weekly or seasonal
-pattern (see the next section), these importances are spread thinly and do not
-mean the model predicts better than a plain average.
-
-## Forecasting, Evaluation and Deployment (Person 4)
-
-### Fair evaluation
-
-Accuracy was measured with `random_forest_tuned.joblib`, which was trained
-only on the first 560 days and never saw the test months. `final_model.joblib`
-was re-trained on all 700 days, so it is used only for the future forecast.
-Testing it on the test months would be misleading, because it has already seen
-those days.
-
-Results on the 140 unseen test days, one day ahead:
-
-| Method | MAE | RMSE | MAPE | R² |
-|---|---:|---:|---:|---:|
-| Yesterday's revenue | 8,530 | 10,459 | 19.5% | -1.07 |
-| Same weekday last week | 8,554 | 10,653 | 19.8% | -1.15 |
-| Average of last 30 days | 5,970 | 7,455 | 13.9% | -0.05 |
-| Training-period average | 5,815 | 7,283 | 13.6% | -0.01 |
-| **Random Forest** | **5,786** | **7,291** | **13.4%** | **-0.01** |
-
-**Finding:** the model beats the naive baselines by about 32% in MAE but only
-ties the plain average (R² is about 0). Daily revenue in this dataset behaves
-almost randomly: its correlation with the previous day is about -0.06 and
-average revenue varies little by weekday. When data has almost no pattern, no
-model can do much better than the average. This is reported openly rather than
-hidden.
-
-### Multi-day forecast
-
-Future days are forecast **recursively**: predict one day, add the prediction
-to the history, recompute the lag and rolling features, and repeat. A
-back-test from every test date shows the 7-, 30- and 90-day forecasts have
-about the same average error as repeating the recent average
-(MAE about 5,800 to 6,100).
-
-Forecast for 1 Jan to 30 Mar 2024, with likely ranges (about 80% of past
-outcomes, approximate):
-
-| Period | Expected total revenue | Likely range |
-|---|---:|---|
-| Next 7 days | 328,463 | 302,351 to 354,575 |
-| Next 30 days | 1,392,596 | 1,339,118 to 1,446,074 |
-| Next 90 days | 4,085,456 | 3,994,877 to 4,176,035 |
-
-A single day can differ from its forecast by about -22% to +21%, but totals
-over many days are far more certain because daily errors cancel out.
-
-### Web application
-
-The Flask application in `app/` lets a user choose a 7-, 30- or 90-day period
-and shows the expected revenue, a likely range, a past-and-forecast chart, a
-weekly breakdown and an accuracy panel. It reads precomputed forecast files
-instead of loading the model, so it responds instantly and avoids
-library-version problems on the server. It is deployed on Render:
-<(https://sales-forecaster-o5i2.onrender.com)>
-
-Charts and metric tables are in `reports/figures/`. The scripts and a
-step-by-step guide are in `forecasting/`.
-
-## Installation and Usage
-
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
-git clone <https://github.com/sumaiyasgit/E-Commerce-Sales-Forecasting>
+git clone https://github.com/ss2954614-byte/E-Commerce-Sales-Forecasting.git
+```
+
+### 2. Navigate to the Project Directory
+
+```bash
 cd E-Commerce-Sales-Forecasting
 ```
 
-### 2. Create a virtual environment
-
-Python 3.11 or newer is recommended (the pinned scikit-learn version requires it).
-
-Windows:
+### 3. Create a Virtual Environment
 
 ```bash
 python -m venv venv
-venv\Scripts\activate
 ```
 
-macOS/Linux:
+Activate the environment.
+
+**Windows PowerShell:**
+
+```powershell
+venv\Scripts\Activate.ps1
+```
+
+**Linux / macOS:**
 
 ```bash
-python3 -m venv venv
 source venv/bin/activate
 ```
 
-### 3. Install dependencies
+### 4. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Dataset
+### 5. Configure the Flask Secret Key
 
-The source CSV is stored at:
+**Windows PowerShell:**
 
-```text
-data/raw/amazon_sales_dataset.csv
+```powershell
+$env:FLASK_SECRET_KEY = python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-### 5. Run notebooks in order
+For persistent configuration, set your own environment variable through your system or deployment platform.
 
-The notebooks contain file paths from the authors' own computers (for example
-`/content/...`, `/kaggle/input/...` or `../mini_project_by_3rd_person/...`).
-Update those paths to match this repository before running.
+### 6. Run the Application
 
-Start Jupyter:
+From the project root:
 
 ```bash
-jupyter notebook
+python app/app.py
 ```
+
+Open the application in your browser:
+
+```text
+http://127.0.0.1:5000/
+```
+
+## How to Use the Application
+
+### Demo Forecasting
+
+1. Open the application homepage.
+2. Explore the original forecasting dashboard.
+3. Select the required forecasting horizon.
+4. View historical revenue and forecast results.
+
+### Custom Dataset Forecasting
+
+1. Open the homepage.
+2. Click **Upload Your Own Dataset**.
+3. Upload a CSV file containing historical sales transactions.
+4. Select the appropriate date and revenue columns.
+5. Review the dataset validation and preprocessing summary.
+6. Select the forecast horizon.
+7. Start the forecasting process.
+8. Review model comparison and evaluation metrics.
+9. Explore the interactive revenue forecast chart.
+10. Download the forecast as a CSV file.
+
+### Expected Dataset Format
+
+A custom dataset should contain:
+
+- A date column containing valid transaction dates.
+- A revenue column containing numeric transaction revenue.
+- At least 31 distinct valid dates to generate the required forecasting features.
+
+Example:
+
+| order_date | total_revenue |
+| ---------- | ------------: |
+| 2023-01-01 |          2500 |
+| 2023-01-02 |          3200 |
+| 2023-01-03 |          4100 |
+| 2023-01-04 |          2800 |
+
+The actual column names can differ because users select the relevant columns during upload.
+
+## Testing
+
+The project includes a test script for the custom forecasting pipeline.
 
 Run:
 
-1. `notebooks/01_data_cleaning_eda.ipynb`
-2. `notebooks/02_time_series_analysis.ipynb`
-3. `notebooks/03_ml_engineering.ipynb` (feature engineering, model training,
-   hyperparameter tuning and final model analysis)
-
-### 6. Load the saved model
-
-```python
-import joblib
-
-model = joblib.load("models/final_model.joblib")
-feature_columns = joblib.load("models/feature_columns.joblib")
-
-print(feature_columns)
-```
-
-The model expects a DataFrame containing all 12 features in the exact saved
-order:
-
-```python
-import pandas as pd
-
-# Illustrative structure only. Replace these values with
-# correctly calculated features from available sales history.
-new_data = pd.DataFrame(
-    [[0, 1, 1, 1, 2024, 0,
-      1000, 1100, 1050, 980, 1020, 1005]],
-    columns=feature_columns
-)
-
-prediction = model.predict(new_data)
-print("Predicted daily revenue:", prediction[0])
-```
-
-The example values are placeholders, not actual project predictions. In a real
-forecast, calculate lag and rolling features from the latest available
-history.
-
-### 7. Run the web application locally
-
 ```bash
-cd app
-pip install -r requirements.txt
-python app.py
+python test_custom_forecasting.py
 ```
 
-Then open http://127.0.0.1:5000 in your browser.
+The test script covers:
 
-## Forecasting Considerations
+- Daily revenue preparation
+- Feature engineering
+- Chronological train-test splitting
+- Model training and comparison
+- Final model training
+- Recursive 7-day, 30-day, and 90-day forecasts
 
-### One-day-ahead and multi-day forecasts
+## Deployment
 
-The reported test evaluation is a rolling one-day-ahead setup: each test-day
-prediction uses the previous day's actual revenue as an input. This assumes
-that the previous day's actual sales are available at prediction time.
+The application is deployed on **Render**.
 
-For a future 7-, 30-, or 90-day forecast, actual future sales are not
-available. The application therefore uses recursive forecasting (implemented in
-`forecasting/forecast_utils.py`):
+**Live URL:** [https://e-commerce-sales-forecasting-wt3p.onrender.com](https://e-commerce-sales-forecasting-wt3p.onrender.com)
 
-1. Calculate features from available historical observations.
-2. Predict the next day.
-3. Append that prediction to the history used to calculate subsequent lag and
-   rolling features.
-4. Repeat for the requested horizon.
+Deployment configuration:
 
-Actual future target values are never used to create later forecast features.
-Multi-day performance was tested separately with a rolling-origin back-test
-(see the Person 4 section).
+| Setting       | Value                             |
+| ------------- | --------------------------------- |
+| Platform      | Render                            |
+| Runtime       | Python 3                          |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `gunicorn --chdir app app:app`    |
+| Branch        | `feature/custom-dataset-upload`   |
 
-### Model retraining
+The Flask application uses the `FLASK_SECRET_KEY` environment variable for session security.
 
-The final saved Random Forest was retrained on all 700 feature-ready rows
-after test evaluation. The reported test metrics belong to the model trained
-on the first 560 rows and evaluated on the final 140 rows. Do not report the
-all-data model's training performance as test performance.
+## Future Improvements
 
-### Feature consistency
+- Implement advanced time-series forecasting models such as ARIMA, SARIMA, and Prophet.
+- Add XGBoost and LightGBM model comparisons.
+- Improve forecasting accuracy through hyperparameter optimization.
+- Add product-wise and category-wise revenue forecasting.
+- Introduce seasonal trend and anomaly detection.
+- Add user authentication and saved forecasting history.
+- Integrate persistent storage for uploaded datasets and generated forecasts.
+- Improve model explainability using SHAP.
+- Add automated model retraining and monitoring.
 
-The application must use the same feature definitions, names, ordering, and
-compatible preprocessing as model training. `feature_columns.joblib` records
-the expected feature order.
+## Limitations
 
-## Limitations and Future Improvements
+- Forecast quality depends on the amount and quality of historical data.
+- The current feature engineering approach requires at least 30 days of history.
+- Recursive forecasting can accumulate prediction errors over longer horizons.
+- Missing calendar dates are filled with zero revenue, which assumes no recorded transactions on those dates.
+- Free Render hosting uses ephemeral storage, so uploaded datasets and generated files are not guaranteed to persist after restarts or redeployments.
 
-- The dataset appears to contain very little weekly or seasonal pattern, so
-  the model cannot clearly beat a plain average.
-- Recursive multi-day forecasts can accumulate error, and the likely ranges
-  are approximate.
-- The website forecasts total revenue only; there are no category-level
-  forecasts.
-- Investigate high-error dates and possible promotions or sales events.
-- Add holiday or promotion indicators if reliable data is available.
-- Compare additional forecasting approaches such as ARIMA or Prophet.
-- Monitor forecast errors as new data arrives and re-train when needed.
-- Validate on a newer, genuinely unseen period, ideally with real data.
+## Author
 
-## Team
+**Suhail**
 
-This project was developed by a team of four:
+- GitHub: [ss2954614-byte](https://github.com/ss2954614-byte/)
+- LinkedIn: [suhailai](https://www.linkedin.com/in/suhailai)
+- Portfolio: [Suhail AI Portfolio](https://suhailai.lovable.app/)
 
-| Member | Role | Name and profile |
-|---|---|---|
-| Person 1 | Data Collection, Cleaning and EDA | Marwan |
-| Person 2 | Time-Series Analysis | Vikas |
-| Person 3 | Feature Engineering and Machine Learning | Suhail |
-| Person 4 | Forecasting, Application and Deployment | Sumaiya |
+---
 
-## Acknowledgements
-
-Thanks to all four team members for contributing to data preparation,
-analysis, machine-learning development, and the forecasting workflow.
+**If you find this project useful, consider giving the repository a star!**
