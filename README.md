@@ -135,16 +135,6 @@ Final Model and Feature Configuration
 Recursive Multi-Day Forecast, Evaluation and Web Application (Person 4)
 ```
 
-## Team Contributions
-
-| Member | Responsibility | Main contribution |
-|---|---|---|
-| Person 1 | Data preparation and EDA | Dataset inspection, cleaning, preprocessing, exploratory analysis |
-| Person 2 | Time-series analysis | Daily/monthly aggregation, temporal patterns, trend analysis and visualizations |
-| Person 3 | Machine-learning engineering | Feature engineering, chronological split, model training, tuning, evaluation, residual analysis and feature importance |
-| Person 4 | Forecasting and application | Fair model evaluation against baselines, recursive 7/30/90-day forecasting with likely ranges, forecast visualizations, Flask application and deployment |
-
-See [Team](#team) for names and profile links.
 
 ## Technologies
 
