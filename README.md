@@ -4,7 +4,7 @@ An end-to-end Machine Learning application that forecasts future e-commerce reve
 
 **Live Application:** [E-Commerce Sales Forecasting](https://e-commerce-sales-forecasting-wt3p.onrender.com)
 
-**GitHub Repository:** [E-Commerce Sales Forecasting](https://github.com/sumaiyasgit/E-Commerce-Sales-Forecasting)
+**GitHub Repository:** [E-Commerce Sales Forecasting](https://github.com/ss2954614-byte/E-Commerce-Sales-Forecasting)
 
 ---
 
