@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Dataset Upload</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="top">
+    <h1>Custom Dataset Mode</h1>
+    <p>Upload your own e-commerce sales dataset.</p>
+</header>
+
+<main class="layout">
+    <section class="controls">
+
+        <h2>Upload CSV Dataset</h2>
+
+        <form method="POST"
+              action="{{ url_for('custom_upload') }}"
+              enctype="multipart/form-data">
+
+            <label for="dataset">Select CSV File</label>
+
+            <input
+                type="file"
+                id="dataset"
+                name="dataset"
+                accept=".csv,text/csv"
+                required
+            >
+
+            <button type="submit">Upload Dataset</button>
+        </form>
+
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
+
+    </section>
+
+    {% if preview is not none %}
+
+    <section class="results">
+
+        <h2>Dataset Uploaded Successfully</h2>
+
+        <p><strong>Filename:</strong> {{ filename }}</p>
+
+        <h3>Dataset Preview (First 10 Rows)</h3>
+
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        {% for column in columns %}
+                            <th>{{ column }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for row in preview %}
+                        <tr>
+                            {% for column in columns %}
+                                <td>{{ row[column] }}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        
+        </div>
+
+        <hr>
+
+        <h3>Configure Your Dataset</h3>
+        <p>Select the columns that represent your date and revenue.</p>
+
+        <form method="POST"
+              action="{{ url_for('custom_configure') }}">
+
+            <label for="date_column">Date Column</label>
+
+            <select id="date_column" name="date_column" required>
+                {% for column in columns %}
+                    <option value="{{ column }}"
+                        {% if column == suggested_date %}selected{% endif %}>
+                        {{ column }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <label for="revenue_column">Revenue Column</label>
+
+            <select id="revenue_column" name="revenue_column" required>
+                {% for column in columns %}
+                    <option value="{{ column }}"
+                        {% if column == suggested_revenue %}selected{% endif %}>
+                        {{ column }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit">Validate Dataset</button>
+
+        </form>
+
+        {% if validation_summary %}
+            <h3>Dataset Validation Successful</h3>
+
+            <p>Total rows: {{ validation_summary.total_rows }}</p>
+            <p>Usable rows: {{ validation_summary.usable_rows }}</p>
+            <p>Invalid rows: {{ validation_summary.invalid_rows }}</p>
+            <p>Distinct dates: {{ validation_summary.unique_days }}</p>
+            <p>Selected date: {{ validation_summary.date_column }}</p>
+            <p>Selected revenue: {{ validation_summary.revenue_column }}</p>
+        {% endif %}
+
+
+        {% if preprocessing_summary %}
+        
+            <hr>
+        
+            <h3>Data Preprocessing Summary</h3>
+        
+            <p>Original Rows: {{ preprocessing_summary.original_rows }}</p>
+            <p>Valid Rows: {{ preprocessing_summary.valid_rows }}</p>
+            <p>Removed Rows: {{ preprocessing_summary.removed_rows }}</p>
+        
+            <p>Unique Transaction Dates:
+               {{ preprocessing_summary.unique_transaction_dates }}
+            </p>
+        
+            <p>Missing Dates Filled:
+               {{ preprocessing_summary.missing_dates_filled }}
+            </p>
+        
+            <p>Total Calendar Days:
+               {{ preprocessing_summary.total_days }}
+            </p>
+        
+            <p>Total Revenue:
+               {{ "%.2f"|format(preprocessing_summary.total_revenue) }}
+            </p>
+        
+            <p>Average Daily Revenue:
+               {{ "%.2f"|format(preprocessing_summary.average_daily_revenue) }}
+            </p>
+        
+            <h3>Daily Revenue Preview</h3>
+        
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Daily Revenue</th>
+                    </tr>
+                </thead>
+        
+                <tbody>
+                    {% for row in daily_preview %}
+                        <tr>
+                            <td>{{ row.date }}</td>
+                            <td>{{ "%.2f"|format(row.revenue) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+
+            <hr>
+
+            <h3>Generate Revenue Forecast</h3>
+
+            <p>
+                Your dataset is ready. Select how many days
+                you want to forecast.
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for('custom_forecast') }}">
+
+                <label for="horizon">Forecast Period</label>
+
+                <select id="horizon" name="horizon" required>
+                    <option value="7">Next 7 Days</option>
+                    <option value="30" selected>Next 30 Days</option>
+                    <option value="90">Next 90 Days</option>
+                </select>
+
+                <button type="submit">
+                    Generate Revenue Forecast
+                </button>
+
+            </form>
+
+        
+        {% endif %}
+        
+
+    </section>
+
+    {% endif %}
+
+
+</main>
+
+</body>
+</html>

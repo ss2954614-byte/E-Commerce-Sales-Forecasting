@@ -1,0 +1,467 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Custom Revenue Forecast Results</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+    <style>
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+        }
+
+        .summary-card h3 {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 12px;
+        }
+
+        .summary-card .value {
+            font-size: 25px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .dashboard-section {
+            background: white;
+            padding: 24px;
+            margin: 22px 0;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+            overflow-x: auto;
+        }
+
+        .dashboard-section h2 {
+            margin-bottom: 18px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .dashboard-section table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .dashboard-section th,
+        .dashboard-section td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .selected-model {
+            display: inline-block;
+            background: #dcfce7;
+            color: #166534;
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .action-links {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 25px 0;
+        }
+
+        .action-links a {
+            text-decoration: none;
+        }
+
+        #forecastChart {
+            width: 100%;
+            min-height: 380px;
+        }
+
+        @media (max-width: 600px) {
+            .summary-card .value {
+                font-size: 20px;
+            }
+
+            .dashboard-section {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="top">
+    <h1>Custom Dataset Forecast Results</h1>
+    <p>AI-powered E-Commerce Revenue Forecasting</p>
+</header>
+
+<main class="layout">
+
+    <!-- Forecast Information -->
+
+    <section class="results">
+
+        <h2>Forecast Overview</h2>
+
+        <p>
+            Forecast generated using your uploaded dataset.
+        </p>
+
+        <p>
+            <strong>Selected Model:</strong>
+            <span class="selected-model">
+                {{ best_model_name }}
+            </span>
+        </p>
+
+        <p>
+            <strong>Historical Data Through:</strong>
+            {{ last_history_date }}
+        </p>
+
+        <p>
+            <strong>Forecast Period:</strong>
+            {{ forecast_start }} to {{ forecast_end }}
+        </p>
+
+        <!-- Summary Cards -->
+
+        <div class="summary-grid">
+
+            <div class="summary-card">
+                <h3>Forecast Horizon</h3>
+                <div class="value">{{ horizon }} Days</div>
+            </div>
+
+            <div class="summary-card">
+                <h3>Total Forecast Revenue</h3>
+                <div class="value">
+                    {{ "%.2f"|format(total_forecast) }}
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <h3>Average Daily Forecast</h3>
+                <div class="value">
+                    {{ "%.2f"|format(average_forecast) }}
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <h3>Recent 30-Day Average</h3>
+                <div class="value">
+                    {{ "%.2f"|format(recent_average) }}
+                </div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- Historical vs Forecast Chart -->
+
+    <section class="dashboard-section">
+
+        <h2>Historical Revenue vs Future Forecast</h2>
+
+        <p>
+            The chart shows the last 90 historical days
+            and the predicted revenue for your selected period.
+        </p>
+
+        <div id="forecastChart"></div>
+
+    </section>
+
+
+    <!-- Model Comparison -->
+
+    <section class="dashboard-section">
+
+        <h2>Machine Learning Model Comparison</h2>
+
+        <p>
+            Evaluation results on the chronological test dataset.
+        </p>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>MAE</th>
+                        <th>RMSE</th>
+                        <th>MAPE (%)</th>
+                        <th>WAPE (%)</th>
+                        <th>R²</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for model in model_comparison %}
+
+                    <tr>
+                        <td>
+                            <strong>{{ model.name }}</strong>
+
+                            {% if model.name == best_model_name %}
+                                <span class="selected-model">
+                                    Selected
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>{{ "%.2f"|format(model.MAE) }}</td>
+                        <td>{{ "%.2f"|format(model.RMSE) }}</td>
+                        <td>{{ "%.2f"|format(model.MAPE) }}</td>
+                        <td>{{ "%.2f"|format(model.WAPE) }}</td>
+                        <td>{{ "%.4f"|format(model.R2) }}</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- Baseline Comparison -->
+
+    <section class="dashboard-section">
+
+        <h2>Baseline Forecasting Comparison</h2>
+
+        <p>
+            Compare machine learning performance against
+            simple forecasting approaches.
+        </p>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Baseline Method</th>
+                        <th>MAE</th>
+                        <th>RMSE</th>
+                        <th>MAPE (%)</th>
+                        <th>WAPE (%)</th>
+                        <th>R²</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for model in baseline_comparison %}
+
+                    <tr>
+                        <td>{{ model.name }}</td>
+                        <td>{{ "%.2f"|format(model.MAE) }}</td>
+                        <td>{{ "%.2f"|format(model.RMSE) }}</td>
+                        <td>{{ "%.2f"|format(model.MAPE) }}</td>
+                        <td>{{ "%.2f"|format(model.WAPE) }}</td>
+                        <td>{{ "%.4f"|format(model.R2) }}</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- Daily Forecast Table -->
+
+    <section class="dashboard-section">
+
+        <h2>Daily Revenue Forecast</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Predicted Revenue</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for row in forecast_table %}
+
+                    <tr>
+                        <td>{{ row.date }}</td>
+
+                        <td>
+                            {{ "%.2f"|format(row.revenue) }}
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- Navigation -->
+
+    <div class="action-links">
+
+
+        <a href="{{ url_for('download_custom_forecast') }}">
+            <button type="button">
+                Download Forecast CSV
+            </button>
+        </a>
+
+        <a href="{{ url_for('custom_upload') }}">
+            <button type="button">
+                Upload Another Dataset
+            </button>
+        </a>
+
+        <a href="{{ url_for('index') }}">
+            <button type="button">
+                Back to Demo Dashboard
+            </button>
+        </a>
+
+    </div>
+
+</main>
+
+
+<!-- Plotly Chart -->
+
+<script>
+
+    const chartData = {{ chart_data | tojson }};
+
+    const historicalTrace = {
+        x: chartData.history_dates,
+        y: chartData.history_values,
+        type: "scatter",
+        mode: "lines",
+        name: "Historical Revenue",
+        line: {
+            color: "#2563eb",
+            width: 2
+        }
+    };
+
+    const forecastTrace = {
+        x: chartData.forecast_dates,
+        y: chartData.forecast_values,
+        type: "scatter",
+        mode: "lines+markers",
+        name: "Forecast Revenue",
+        line: {
+            color: "#16a34a",
+            width: 3,
+            dash: "dash"
+        },
+        marker: {
+            size: 5
+        }
+    };
+
+    
+    const layout = {
+        title: {
+            text: "Historical Revenue vs Future Forecast",
+            font: {
+                size: 20
+            }
+        },
+    
+        xaxis: {
+            title: "Date",
+            type: "date",
+            showgrid: false,
+            rangeslider: {
+                visible: true
+            }
+        },
+    
+        yaxis: {
+            title: "Revenue",
+            rangemode: "tozero",
+            gridcolor: "#e2e8f0"
+        },
+    
+        hovermode: "x unified",
+    
+        legend: {
+            orientation: "h",
+            y: -0.25
+        },
+    
+        margin: {
+            t: 70,
+            b: 100,
+            l: 70,
+            r: 30
+        },
+    
+        paper_bgcolor: "#ffffff",
+        plot_bgcolor: "#ffffff",
+    
+        font: {
+            family: "Arial, sans-serif",
+            color: "#334155"
+        }
+    };
+
+
+    Plotly.newPlot(
+        "forecastChart",
+        [historicalTrace, forecastTrace],
+        layout,
+        {
+            responsive: true,
+            displaylogo: false
+        }
+    );
+
+</script>
+
+</body>
+</html>

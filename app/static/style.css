@@ -44,3 +44,139 @@ body { margin: 0; background: var(--mist); color: var(--ink); font-family: "IBM 
   .layout { grid-template-columns: 1fr; }
   .controls { position: static; }
 }
+
+
+
+/* ==================================
+   CUSTOM FORECAST DASHBOARD
+================================== */
+
+.dashboard-section {
+    background: #ffffff;
+    padding: 26px;
+    margin: 24px 0;
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+    border: 1px solid #e8edf3;
+}
+
+.dashboard-section h2 {
+    color: #172554;
+    font-size: 21px;
+    margin-bottom: 18px;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin: 28px 0;
+}
+
+.summary-card {
+    background: linear-gradient(145deg, #ffffff, #f5f8ff);
+    padding: 23px;
+    border-radius: 13px;
+    border: 1px solid #e2e8f0;
+    transition: transform 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.summary-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.summary-card h3 {
+    color: #64748b;
+    font-size: 13px;
+    margin-bottom: 13px;
+}
+
+.summary-card .value {
+    color: #172554;
+    font-size: 25px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.selected-model {
+    display: inline-block;
+    background: #dcfce7;
+    color: #166534;
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.dashboard-section table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 600px;
+}
+
+.dashboard-section th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 600;
+}
+
+.dashboard-section th,
+.dashboard-section td {
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.dashboard-section tbody tr:hover {
+    background: #f8fafc;
+}
+
+.action-links {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 28px 0;
+}
+
+.action-links button {
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+.action-links button:hover {
+    opacity: 0.85;
+}
+
+#forecastChart {
+    width: 100%;
+    min-height: 420px;
+}
+
+/* Responsive design */
+
+@media (max-width: 900px) {
+    .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 550px) {
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-section {
+        padding: 16px;
+    }
+
+    .summary-card .value {
+        font-size: 21px;
+    }
+}
